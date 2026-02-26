@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analizador Espectral Profesional</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <h1>Analizador Espectral Profesional</h1>
+        <p>Construye señales periódicas, ajusta armónicos y analiza su espectro en tiempo real</p>
+    </header>
+
+    <div class="container">
+        <main>
+            <section id="time-domain" data-title="Señal Temporal">
+                <canvas id="timeCanvas" role="img" aria-label="Señal temporal compuesta por los armónicos activos"></canvas>
+            </section>
+            <section id="magnitude-spectrum" data-title="Espectro de Magnitud">
+                <canvas id="magCanvas" role="img" aria-label="Espectro de magnitud: amplitud de cada armónico"></canvas>
+            </section>
+            <section id="phase-spectrum" data-title="Espectro de Fase">
+                <canvas id="phaseCanvas" role="img" aria-label="Espectro de fase: desfase en radianes de cada armónico"></canvas>
+            </section>
+        </main>
+
+        <aside>
+            <div class="controls-header">
+                <h2>Controles de Armónicos</h2>
+                <div class="global-controls">
+                    <label data-i18n="freqLabel">
+                        Frecuencia fundamental:
+                        <input type="range" id="freqSlider" min="20" max="2000" value="100" step="1">
+                        <span id="freqValue">100 Hz</span>
+                    </label>
+                    <label data-i18n="harmonicsLabel">
+                        Nº Armónicos:
+                        <input type="range" id="numHarmonicsSlider" min="1" max="10" value="5" step="1">
+                        <span id="numHarmonicsValue">5</span>
+                    </label>
+                    <button id="dbToggle"
+                            data-tooltip="Alternar escala logarítmica (dB)"
+                            aria-pressed="false">Escala dB</button>
+                    <button id="langToggle"
+                            data-tooltip="Español/English"
+                            data-i18n="langToggle">EN</button>
+                </div>
+            </div>
+
+            <div class="preset-buttons">
+                <button data-preset="square"
+                        data-tooltip="Onda cuadrada: armónicos impares con amplitud decreciente"
+                        data-i18n="square">Cuadrada</button>
+                <button data-preset="triangle"
+                        data-tooltip="Onda triangular: armónicos impares con fase alternada"
+                        data-i18n="triangle">Triangular</button>
+                <button data-preset="sawtooth"
+                        data-tooltip="Onda diente de sierra: todos los armónicos con amplitud decreciente"
+                        data-i18n="sawtooth">Sierra</button>
+                <button id="resetBtn"
+                        class="reset"
+                        data-tooltip="Restablecer todos los valores a cero"
+                        data-i18n="reset">Reset</button>
+            </div>
+
+            <div class="harmonics-wrapper">
+                <div class="harmonics-container" id="controlsContainer"></div>
+            </div>
+        </aside>
+
+        <div class="info-panel" role="region" aria-label="Métricas de la señal">
+            <div class="info-item">
+                <span data-i18n="thdLabel">THD</span>
+                <span id="thdValue" aria-live="polite" aria-atomic="true">0.00%</span>
+            </div>
+            <div class="info-item">
+                <span data-i18n="powerLabel">Potencia total</span>
+                <span id="powerValue" aria-live="polite" aria-atomic="true">1.00</span>
+            </div>
+            <div class="info-item">
+                <span data-i18n="activeHarmonicsLabel">Armónicos activos</span>
+                <span id="activeHarmonicsValue" aria-live="polite" aria-atomic="true">1</span>
+            </div>
+            <div class="info-item">
+                <span data-i18n="fundamentalFreqLabel">Frecuencia fundamental</span>
+                <span id="fundamentalFreqValue" aria-live="polite" aria-atomic="true">100 Hz</span>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

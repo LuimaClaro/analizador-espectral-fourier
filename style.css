@@ -1,0 +1,500 @@
+/* Mantenemos los estilos anteriores con ligeras adiciones */
+        :root {
+            /* Colores */
+            --bg-dark:    #0a0a0f;
+            --bg-panel:   #151520;
+            --bg-hover:   rgba(0,0,0,0.2);
+            --border:     #2a2a35;
+            --text-1:     #e0e0e0;
+            --text-2:     #888;
+            --green:      #39ff14;
+            --yellow:     #ffd700;
+            --red:        #ff4455;
+            --blue:       #00d4ff;
+
+            /* Escala tipográfica (5 pasos) */
+            --text-xs:   0.7rem;
+            --text-sm:   0.8rem;
+            --text-base: 0.9rem;
+            --text-md:   1.1rem;
+            --text-lg:   1.8rem;
+
+            /* Radios */
+            --radius-sm: 3px;
+            --radius-md: 6px;
+            --radius-lg: 10px;
+
+            /* Transiciones específicas */
+            --transition-ui:   border-color 0.2s, color 0.2s, background-color 0.2s, transform 0.2s, box-shadow 0.2s;
+            --transition-slow: border-color 0.3s;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-1);
+            min-height: 100vh;
+        }
+
+        header {
+            background: linear-gradient(180deg, var(--bg-panel) 0%, var(--bg-dark) 100%);
+            padding: 1.5rem;
+            border-bottom: 1px solid var(--border);
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: var(--text-lg);
+            font-weight: 300;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            background: linear-gradient(90deg, var(--green), var(--blue));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+        }
+
+        header p {
+            color: var(--text-2);
+            font-size: var(--text-base);
+        }
+
+        .container {
+            display: grid;
+            /* Desktop: gráficas a la izquierda (3fr), controles a la derecha (1fr) */
+            grid-template-columns: 3fr 1fr;
+            grid-template-areas:
+                "visuals  controls"
+                "info     info";
+            gap: 1rem;
+            padding: 1rem;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        main {
+            grid-area: visuals;
+            display: grid;
+            grid-template-areas: "time time" "mag phase";
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 2fr 1fr;
+            gap: 1rem;
+        }
+
+        section {
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 1rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        section::before {
+            content: attr(data-title);
+            position: absolute;
+            top: 0.5rem;
+            left: 1rem;
+            font-size: var(--text-xs);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-2);
+            z-index: 10;
+        }
+
+        #time-domain { grid-area: time; min-height: 300px; }
+        #magnitude-spectrum { grid-area: mag; min-height: 200px; }
+        #phase-spectrum { grid-area: phase; min-height: 200px; }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        aside {
+            grid-area: controls;
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 1.5rem;
+            /* Sticky: el panel de controles se queda visible al hacer scroll
+               sin bloquear el scroll de la página ni cortar el .info-panel */
+            position: sticky;
+            top: 1rem;
+            max-height: calc(100vh - 2rem);
+            overflow-y: auto;
+            align-self: start;
+        }
+
+        .controls-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .controls-header h2 {
+            font-size: var(--text-md);
+            font-weight: 400;
+            color: var(--blue);
+        }
+
+        .global-controls {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .global-controls label {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: var(--text-sm);
+            color: var(--text-2);
+        }
+
+        .global-controls input[type="range"] {
+            width: 120px;
+        }
+
+        .preset-buttons {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        button {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-1);
+            padding: 0.5rem 1rem;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            font-size: var(--text-sm);
+            transition: var(--transition-ui);
+        }
+
+        button:hover {
+            border-color: var(--blue);
+            color: var(--blue);
+            transform: translateY(-1px);
+        }
+
+        button.active {
+            background: var(--blue);
+            color: var(--bg-dark);
+            border-color: var(--blue);
+        }
+
+        button.reset {
+            border-color: var(--red);
+            color: var(--red);
+        }
+
+        button.reset:hover {
+            background: var(--red);
+            color: white;
+        }
+
+        .harmonics-container {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            /* Sin max-height propio en desktop: el aside es quien controla el scroll.
+               Tener dos contenedores anidados con overflow+max-height provoca
+               el corte del primer armónico y scroll errático. */
+            padding-right: 0.4rem;
+        }
+
+        /* FIX 12: scrollbar personalizado — tema oscuro */
+        aside::-webkit-scrollbar {
+            width: 4px;
+        }
+        aside::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        aside::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: var(--radius-sm);
+        }
+        aside::-webkit-scrollbar-thumb:hover {
+            background: var(--text-2);
+        }
+
+        /* En tablet/móvil el .harmonics-container tiene su propio scroll */
+        .harmonics-container::-webkit-scrollbar { width: 4px; }
+        .harmonics-container::-webkit-scrollbar-track { background: transparent; }
+        .harmonics-container::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: var(--radius-sm);
+        }
+
+        /* FIX 15: wrapper sin gradiente en desktop (el aside ya muestra el scroll).
+           El gradiente solo tiene sentido cuando .harmonics-container tiene scroll propio. */
+        .harmonics-wrapper {
+            position: relative;
+        }
+
+        fieldset {
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 1rem;
+            background: var(--bg-hover);
+            transition: var(--transition-slow);
+        }
+
+        fieldset:hover {
+            border-color: var(--green);
+        }
+
+        legend {
+            padding: 0 0.5rem;
+            font-size: var(--text-base);
+            color: var(--green);
+            font-weight: 500;
+        }
+
+        .slider-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            margin-bottom: 0.8rem;
+        }
+
+        .slider-group:last-child {
+            margin-bottom: 0;
+        }
+
+        label {
+            display: flex;
+            justify-content: space-between;
+            font-size: var(--text-sm);
+            color: var(--text-2);
+        }
+
+        .value-display {
+            color: var(--blue);
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 4px;
+            background: var(--border);
+            border-radius: var(--radius-sm);
+            outline: none;
+        }
+
+        /* FIX 1: focus-visible — navegación por teclado */
+        input[type="range"]:focus-visible {
+            outline: 2px solid var(--blue);
+            outline-offset: 4px;
+            border-radius: var(--radius-sm);
+        }
+        button:focus-visible {
+            outline: 2px solid var(--blue);
+            outline-offset: 3px;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            background: var(--green);
+            border-radius: 50%;
+            cursor: pointer;
+            transition: var(--transition-ui);
+        }
+
+        input[type="range"].phase::-webkit-slider-thumb {
+            background: var(--red);
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+            box-shadow: 0 0 10px currentColor;
+        }
+
+        /* FIX 4: Firefox slider */
+        input[type="range"]::-moz-range-track {
+            height: 4px;
+            background: var(--border);
+            border-radius: var(--radius-sm);
+            border: none;
+        }
+        input[type="range"]::-moz-range-thumb {
+            -moz-appearance: none;
+            width: 16px;
+            height: 16px;
+            background: var(--green);
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            transition: var(--transition-ui);
+        }
+        input[type="range"].phase::-moz-range-thumb {
+            background: var(--red);
+        }
+        input[type="range"]::-moz-range-thumb:hover {
+            transform: scale(1.2);
+            box-shadow: 0 0 10px currentColor;
+        }
+
+        .info-panel {
+            grid-area: info;
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 1rem;
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .info-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-size: var(--text-base);
+        }
+
+        .info-item span:first-child {
+            color: var(--text-2);
+            text-transform: uppercase;
+            font-size: var(--text-xs);
+        }
+
+        .info-item span:last-child {
+            color: var(--yellow);
+            font-size: var(--text-md);
+            font-weight: bold;
+        }
+
+        [data-tooltip] {
+            position: relative;
+        }
+
+        [data-tooltip]::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%) translateY(-5px);
+            background: rgba(0,0,0,0.92);
+            color: white;
+            padding: 0.5rem 0.8rem;
+            border-radius: var(--radius-sm);
+            font-size: var(--text-xs);
+            white-space: nowrap;
+            opacity: 0;
+            visibility: hidden;
+            transition: var(--transition-ui);
+            border: 1px solid var(--border);
+            z-index: 1000;
+            pointer-events: none;
+        }
+
+        [data-tooltip]:hover::after,
+        [data-tooltip]:focus::after {
+            opacity: 1;
+            visibility: visible;
+            transform: translateX(-50%) translateY(-10px);
+        }
+
+        /* ── prefers-reduced-motion (Fix 9) ── */
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                transition-duration: 0.01ms !important;
+                animation-duration: 0.01ms !important;
+            }
+        }
+
+        /* ── Tablet ── */
+        @media (max-width: 968px) {
+            .container {
+                grid-template-columns: 1fr;
+                grid-template-areas: "visuals" "controls" "info";
+            }
+            main {
+                grid-template-areas: "time" "mag" "phase";
+                grid-template-columns: 1fr;
+                grid-template-rows: auto auto auto;
+            }
+            section { min-height: 250px; }
+            /* Tablet/móvil: el aside NO scrollea → el harmonics-container recupera
+               su propio scroll para no cortar el contenido */
+            .harmonics-container {
+                max-height: 320px;
+                overflow-y: auto;
+            }
+            .harmonics-wrapper::after {
+                content: '';
+                position: absolute;
+                bottom: 0; left: 0; right: 4px;
+                height: 28px;
+                background: linear-gradient(to bottom, transparent, var(--bg-panel));
+                pointer-events: none;
+                z-index: 5;
+            }
+            aside {
+                position: static;
+                max-height: none;
+                overflow-y: visible;
+                align-self: auto;
+            }
+        }
+
+        /* ── Móvil ── */
+        @media (max-width: 600px) {
+            header { padding: 1rem; }
+            header h1 { font-size: var(--text-md); letter-spacing: 1px; }
+            header p { font-size: var(--text-sm); }
+
+            .container { padding: 0.5rem; gap: 0.5rem; }
+
+            aside { padding: 1rem; }
+
+            .controls-header { flex-direction: column; align-items: flex-start; gap: 0.5rem; }
+            .global-controls { flex-direction: column; align-items: stretch; gap: 0.6rem; }
+            .global-controls label { flex-wrap: wrap; }
+            .global-controls input[type="range"] { width: 100%; }
+
+            .preset-buttons { gap: 0.4rem; }
+            button { padding: 0.4rem 0.7rem; font-size: var(--text-sm); }
+
+            .harmonics-container { max-height: 220px; overflow-y: auto; }
+            section { min-height: 200px; }
+
+            /* Tooltips: evitar que se salgan de pantalla en móvil */
+            [data-tooltip]::after {
+                white-space: normal;
+                max-width: 180px;
+                text-align: center;
+                left: 0;
+                transform: translateX(0) translateY(-5px);
+            }
+            [data-tooltip]:hover::after,
+            [data-tooltip]:focus::after {
+                transform: translateX(0) translateY(-10px);
+            }
+
+            .info-panel { padding: 0.7rem; gap: 0.5rem; }
+            .info-item span:last-child { font-size: 1rem; }
+        }
+
+        /* ── Móvil pequeño ── */
+        @media (max-width: 380px) {
+            header h1 { font-size: 1rem; }
+            .harmonics-container { max-height: 180px; }
+            section { min-height: 170px; }
+            button { padding: 0.35rem 0.5rem; font-size: var(--text-xs); }
+        }

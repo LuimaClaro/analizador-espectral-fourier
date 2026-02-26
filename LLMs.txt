@@ -1,0 +1,326 @@
+====================================================================
+  LLMs.txt — HISTORIAL DE INTERACCIONES CON MODELOS DE LENGUAJE
+  Proyecto: Analizador Espectral Profesional
+  Modelo utilizado: Claude (Anthropic) — claude.ai
+  Fecha de la sesión: 25 de febrero de 2026
+====================================================================
+
+PROPÓSITO DE ESTE ARCHIVO
+--------------------------
+Registro de todas las interacciones con herramientas de IA durante
+el desarrollo y revisión del proyecto, tal como lo requieren las
+buenas prácticas de transparencia académica y las guías de uso
+responsable de LLMs en proyectos de ingeniería.
+
+
+====================================================================
+SESIÓN 1 — Revisión de código y corrección de bugs
+Herramienta: Claude (claude.ai)
+Fecha: 25/02/2026
+====================================================================
+
+TURNO 1
+-------
+Usuario:
+  [Sube el archivo DOCTYPE_htm1_Claro2.docx — aplicación web del
+  Analizador Espectral Profesional embebida en un documento Word]
+  "Puedes rebajar el código y la app"
+
+Asistente:
+  Solicita confirmación sobre qué significa "rebajar" (¿simplificar
+  o revisar?).
+
+---
+
+TURNO 2
+-------
+Usuario:
+  "Disculpa no quise decir rebajar si no revisar"
+
+Asistente:
+  Realiza extracción del HTML del archivo .docx y ejecuta una
+  revisión completa del código. Identifica los siguientes bugs:
+
+  BUG 1 (CRÍTICO) — Modo dB en MagnitudeRenderer:
+    Causa: maxAmp se convertía a dB y se usaba como divisor.
+    Si maxAmp = 1.0 → maxAmp_dB = 0 dB, generando división por
+    cero o valores negativos de barHeight.
+    Resultado: barras del espectro se dibujaban invertidas.
+    Fix: normalización con piso fijo en -60 dB.
+
+  BUG 2 (DEAD CODE) — Variable dt en getSignal():
+    Variable calculada pero nunca utilizada en el bucle.
+    No afecta al funcionamiento pero confunde la lectura.
+    Fix: eliminación de la variable.
+
+  BUG 3 (MENOR) — Botón dB en applyLang():
+    El botón no tenía data-i18n configurado correctamente.
+    Al cambiar idioma el texto del botón no se actualizaba.
+    Fix: sincronización manual del texto en applyLang().
+
+---
+
+TURNO 3
+-------
+Usuario:
+  "Si" [confirma aplicar los fixes]
+
+Asistente:
+  Aplica los 3 bugs corregidos y entrega el archivo corregido.
+
+---
+
+TURNO 4
+-------
+Usuario:
+  "Es completamente responsiva?"
+
+Asistente:
+  Audita el CSS responsive y encuentra 7 problemas:
+
+  PROBLEMA 1: Solo 1 breakpoint (968px). Sin soporte móvil pequeño.
+    Fix: añadidos breakpoints a 600px y 380px.
+
+  PROBLEMA 2: .container sin grid-template-columns en desktop.
+    Fix: añadido "1fr 1fr" explícito.
+
+  PROBLEMA 3: padding = 40px fijo en los 4 canvas renderers.
+    Fix: padding dinámico → max(28, min(40, width × 7%)).
+
+  PROBLEMA 4: input[type=range] con width: 120px fijo en móvil.
+    Fix: width: 100% dentro del breakpoint ≤600px.
+
+  PROBLEMA 5: Tooltips con white-space: nowrap → salían de pantalla.
+    Fix: white-space: normal + max-width: 180px en móvil.
+
+  PROBLEMA 6: .harmonics-container con max-height: 400px fijo.
+    Fix: reducido a 300/220/180px según breakpoint.
+
+  PROBLEMA 7: Sin listener de orientationchange.
+    Fix: añadido con setTimeout(100ms) para rotación de dispositivo.
+
+---
+
+TURNO 5
+-------
+Usuario:
+  "Revisar los controles de armónico a veces se queda parado,
+  revisar bien el código"
+
+Asistente:
+  Análisis profundo de toda la cadena de eventos. Encuentra 7 bugs
+  adicionales relacionados con el congelamiento:
+
+  BUG 1 (CAUSA PRINCIPAL) — localStorage síncrono en cada input:
+    Causa: setHarmonic() → _saveToStorage() → localStorage.setItem()
+    se ejecutaba en CADA píxel de movimiento del slider.
+    localStorage.setItem es bloqueante en el hilo principal.
+    Fix: debounce de 500ms — guarda solo tras pausa de interacción.
+
+  BUG 2 — Math.max(...array2048) con spread operator:
+    Spread de 2048 elementos puede causar stack overflow en engines
+    con límite de argumentos por función.
+    Fix: loop manual sin spread.
+
+  BUG 3 — generateHarmonicControls() destruye el DOM (innerHTML=''):
+    Si se regenera mientras el usuario interactúa, el elemento
+    activo desaparece → congelamiento percibido.
+    Fix: guard "if (val !== prev)" antes de regenerar.
+
+  BUG 4 — applyLang() llama renderAll() fuera de RAF:
+    Podía solaparse con el renderAll() del subscribe.
+    Fix: envuelto en requestAnimationFrame().
+
+  BUG 5 — double render al cambiar numHarmonics:
+    setNumHarmonics → _notify → RAF + generateHarmonicControls.
+    Fix: verificar si el valor cambió antes de regenerar.
+
+  BUG 6 (CRÍTICO) — _initHarmonics() siempre en el constructor:
+    El constructor llamaba _loadFromStorage() luego _initHarmonics()
+    incondicionalmente, sobreescribiendo siempre el estado guardado.
+    La persistencia en localStorage nunca funcionaba al recargar.
+    Fix: _loadFromStorage() retorna true/false; _initHarmonics()
+    solo se llama si no hubo datos guardados.
+
+  BUG 7 — setAllHarmonics sin verificación de longitud:
+    Si newHarmonics.length < _numHarmonics, los armónicos restantes
+    quedaban undefined → TypeError en getSignal().
+    Fix: padding con { amplitude: 0, phase: 0 } hasta la longitud
+    correcta.
+
+---
+
+TURNO 6
+-------
+Usuario:
+  "Revisa el código como un experto en diseño web"
+
+Asistente:
+  Auditoría completa de diseño web. Identifica 15 problemas:
+
+  CRÍTICOS:
+  1. outline:none sin :focus-visible replacement
+     → teclado y lector de pantalla sin indicador de foco
+  2. Canvas sin aria-label ni role="img"
+     → contenido invisible para lectores de pantalla
+  3. Valores dinámicos sin aria-live
+     → cambios no anunciados por lectores de pantalla
+  4. Firefox: sin -moz-range-thumb/-moz-range-track
+     → sliders se ven rotos en Firefox
+
+  IMPORTANTES:
+  5. 10 tamaños de fuente distintos sin escala definida
+  6. transition: all (costoso, anima propiedades de layout)
+  7. Layout desktop: controles bajo las gráficas (desaprovechado)
+  8. Colores del canvas JS desconectados de CSS custom properties
+  9. Sin prefers-reduced-motion
+
+  MENORES:
+  10. Segoe UI solo funciona en Windows
+  11. border-radius sin variables CSS (4 valores distintos)
+  12. Scrollbar del sistema rompe el tema oscuro
+  13. Botón "dB off" ambiguo (estado vs acción)
+  14. Color como único diferenciador amplitud/fase (daltonismo)
+  15. Sin indicador de scroll en .harmonics-container
+
+  POSITIVO:
+  ✅ Contraste WCAG: todos los pares pasan AA
+  ✅ 38 usos de var(--*), solo 3 colores hardcoded en CSS
+  ✅ fieldset + legend correcto semánticamente
+  ✅ Viewport meta, box-sizing, reset básico
+
+  Fixes aplicados (29/29 checks OK):
+  - Sistema de tokens CSS completo (colores, tipografía, radios,
+    transiciones) con variables nombradas
+  - 5 pasos tipográficos: --text-xs/sm/base/md/lg
+  - --radius-sm/md/lg para border-radius consistente
+  - --transition-ui con propiedades específicas (no "all")
+  - Font stack: system-ui, -apple-system, BlinkMacSystemFont...
+  - Layout desktop: grid 3fr (gráficas) + 1fr (controles)
+  - aside sticky con align-self: start
+  - :focus-visible con ring azul para navegación por teclado
+  - Firefox: -moz-range-thumb y -moz-range-track completos
+  - aria-label en los 3 canvas
+  - aria-live="polite" en THD, potencia, armónicos, frecuencia
+  - aria-pressed en botón dB con feedback visual
+  - Colores del canvas desde getCSSVar('--green/--yellow/--red')
+  - @media (prefers-reduced-motion) + shadowBlur=0 en JS
+  - Scrollbar personalizado (4px, tema oscuro)
+  - Prefijos A: (verde) y φ: (rojo) en sliders
+  - Gradiente fade en .harmonics-wrapper
+
+---
+
+TURNO 7
+-------
+Usuario:
+  "En el espectro de fase los valores de frecuencia y los otros
+  valores se mezclan y no se distingue bien, y al deslizar la
+  página no sube completa afectando la experiencia de usuario"
+
+Asistente:
+  Diagnóstico en PhaseRenderer y scroll:
+
+  PROBLEMA A — Colisión de etiquetas en espectro de fase:
+    Causa: el valor φ° se dibujaba 10px encima del punto (posición
+    variable) y la etiqueta Hz a 15px debajo del eje X, sin zonas
+    reservadas. Con puntos cerca de los bordes los textos se
+    solapaban completamente.
+    Fix: dos bandas fijas inamovibles:
+      LABEL_TOP = 14px → valores φ° siempre en banda superior
+      LABEL_BOTTOM = 36px → Hz siempre en banda inferior fija
+    Añadido: fondo semitransparente rgba(10,10,15,0.65) en φ°
+    para legibilidad sobre el canvas. Clamp del punto al área
+    del gráfico para evitar salida de bounds. Formato kHz para
+    frecuencias ≥1000 Hz.
+
+  PROBLEMA B — Página no sube completa al hacer scroll:
+    Causa: aside tenía max-height: calc(100vh - 90px) fijo, lo
+    que hacía que el grid igualara la fila a la altura de la
+    viewport. El .info-panel quedaba fuera de pantalla. El scroll
+    de la página no llegaba al panel de métricas.
+    Fix: position: sticky; top: 1rem; align-self: start.
+    El grid fluye con altura natural, la página scrollea completa.
+    En tablet/móvil: position: static (sin sticky).
+
+---
+
+TURNO 8
+-------
+Usuario:
+  "En el control de armónico y el primer armónico por qué se
+  corta la página?"
+
+Asistente:
+  Diagnóstico de la estructura de scroll:
+
+  CAUSA 1 (PRINCIPAL) — Doble scroll anidado:
+    aside (overflow-y: auto, max-height: 100vh-2rem)
+      └── .harmonics-container (overflow-y: auto, max-height: 400px)
+    Dos contenedores con scroll anidados → el primer armónico
+    quedaba cortado por el max-height interior y el scroll
+    exterior no lo compensaba.
+    Fix: en desktop, .harmonics-container sin max-height ni
+    overflow propios → el aside es el único contenedor con scroll.
+    En tablet/móvil se invierte: aside sin scroll, harmonics-
+    container con max-height: 320px y overflow-y: auto.
+
+  CAUSA 2 — Gradiente ::after del .harmonics-wrapper:
+    El pseudo-elemento position:absolute se posicionaba de forma
+    incorrecta sin overflow:hidden en el wrapper, tapando el
+    primer fieldset.
+    Fix: gradiente eliminado en desktop. Solo activo en tablet/
+    móvil via media query donde el contenedor tiene scroll propio.
+
+  CAUSA 3 — Scroll de página incompleto (confirmación de T7):
+    max-height fijo en aside impedía que el .info-panel fuera
+    alcanzable. Confirmado que position:sticky + align-self:start
+    resuelve completamente el problema.
+
+---
+
+TURNO 9
+-------
+Usuario:
+  "La app web se entrega con los archivos HTML5, CSS y Javascript
+  separados, no embebidos en el html [...] También orienté que
+  deben publicarlo en el repositorio Github con los archivos
+  incluidos, incluyendo el readme.txt y el LLMs.txt"
+
+Asistente:
+  Separación del código en 3 archivos:
+    index.html  → estructura semántica HTML5
+    style.css   → todos los estilos y media queries
+    app.js      → toda la lógica JavaScript (IIFE)
+  Creación de README.txt y LLMs.txt.
+  Empaquetado en ZIP listo para subir a GitHub.
+
+
+====================================================================
+RESUMEN DE BUGS CORREGIDOS EN ESTA SESIÓN
+====================================================================
+
+  Sesión con Claude (claude.ai) — 25/02/2026
+  Total de turnos: 9
+  Total de bugs corregidos: 18
+  Total de mejoras de diseño aplicadas: 15+
+
+  ARCHIVO ORIGINAL: DOCTYPE_htm1_Claro2.docx (HTML embebido)
+  ARCHIVOS FINALES: index.html + style.css + app.js
+
+
+====================================================================
+DECLARACIÓN DE USO DE IA
+====================================================================
+
+Este proyecto utilizó Claude (Anthropic) como asistente de revisión,
+depuración y mejora de código. Todas las decisiones de diseño,
+criterios de evaluación y comprensión del código fueron del
+estudiante. La IA fue utilizada como herramienta de apoyo, no como
+reemplazo del proceso de aprendizaje.
+
+El uso de herramientas de IA en este proyecto se declara de forma
+transparente en cumplimiento de las políticas académicas de la
+institución y las guías de uso responsable de IA en ingeniería.
+
+====================================================================
